@@ -5,8 +5,14 @@ name = "pypi"
 
 [packages]
 django = "*"
-djoser = "*"
 djangorestframework = "*"
+python-dotenv = "*"
+djoser = "*"
+attrs = "*"
+djangorestframework-simplejwt = "*"
+oauthlib = "*"
+pyjwt = "*"
+requests = "*"
 
 [dev-packages]
 

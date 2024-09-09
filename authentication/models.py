@@ -58,10 +58,6 @@ class GoogleSheetToken(models.Model):
     )
     encrypted_access_token = models.CharField(max_length=255)
     encrypted_refresh_token = models.CharField(max_length=255)
-    token_expires_at = models.DateTimeField()
-
-    def is_access_token_expired(self):
-        return timezone.now() >= self.token_expires_at
 
     def set_access_token(self, token):
         self.encrypted_access_token = cipher_suite.encrypt(token.encode()).decode()

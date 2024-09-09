@@ -6,8 +6,8 @@ from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.conf import settings
+from authentication.utils import store_tokens
 
-from authentication.utils import GoogleSheetTokenManager
 
 from .service import GoogleRawFlowService
 from .serializers import GoogleAPISerializer
@@ -74,12 +74,7 @@ class GoogleAPI(PublicAPI):
         token_serializer = TokenObtainPairSerializer()
         token = token_serializer.get_token(user)
 
-        google_sheet_toke = GoogleSheetTokenManager(user)
-        google_sheet_toke.store_tokens(
-            google_tokens.access_token,
-            google_tokens.refresh_token,
-            google_tokens.expires_in,
-        )
+        store_tokens(user, google_tokens.access_token, google_tokens.refresh_token)
 
         response = Response(
             {

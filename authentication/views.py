@@ -7,6 +7,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.conf import settings
 
+from authentication.utils import GoogleSheetTokenManager
+
 from .service import GoogleRawFlowService
 from .serializers import GoogleAPISerializer
 from .models import OAuthSession, User
@@ -38,12 +40,18 @@ class GoogleAPI(PublicAPI):
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
         if not code or not state:
-            return Response({"error": "code and state are required."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "code and state are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             oauth_session = OAuthSession.objects.get(session_state=state)
         except OAuthSession.DoesNotExist:
-            return Response({"error": "Session state not found."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Session state not found."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         oauth_session.delete()
 
@@ -56,38 +64,48 @@ class GoogleAPI(PublicAPI):
         user_info = google_flow.get_user_info(google_tokens=google_tokens)
 
         if user is None:
-            user = User.objects.create_user(email=user_email,first_name=user_info["given_name"],
-            last_name=user_info.get("family_name"))
+            user = User.objects.create_user(
+                email=user_email,
+                first_name=user_info["given_name"],
+                last_name=user_info.get("family_name"),
+            )
         login(request, user)
         refresh = RefreshToken.for_user(user)
         token_serializer = TokenObtainPairSerializer()
         token = token_serializer.get_token(user)
-        
-        response = Response({
-            "user": str(user.email),
-            "access": str(token.access_token),
-            "refresh": str(refresh)
-        })
+
+        google_sheet_toke = GoogleSheetTokenManager(user)
+        google_sheet_toke.store_tokens(
+            google_tokens.access_token,
+            google_tokens.refresh_token,
+            google_tokens.expires_in,
+        )
+
+        response = Response(
+            {
+                "user": str(user.email),
+                "access": str(token.access_token),
+                "refresh": str(refresh),
+            }
+        )
 
         response.set_cookie(
-            'access',
+            "access",
             str(token.access_token),
             max_age=settings.AUTH_COOKIE_MAX_AGE,
             path=settings.AUTH_COOKIE_PATH,
             secure=settings.AUTH_COOKIE_SECURE,
             httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-            samesite=settings.AUTH_COOKIE_SAMESITE
-            )
+            samesite=settings.AUTH_COOKIE_SAMESITE,
+        )
         response.set_cookie(
-            'refresh',
+            "refresh",
             str(refresh),
             max_age=settings.AUTH_COOKIE_MAX_AGE,
             path=settings.AUTH_COOKIE_PATH,
             secure=settings.AUTH_COOKIE_SECURE,
             httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-            samesite=settings.AUTH_COOKIE_SAMESITE
-            )
+            samesite=settings.AUTH_COOKIE_SAMESITE,
+        )
 
         return response
-
-

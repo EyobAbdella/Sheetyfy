@@ -21,6 +21,8 @@ class GoogleCredentials:
 class GoogleAccessTokens:
     id_token: str
     access_token: str
+    refresh_token: str
+    expires_in: str
 
     def decode_id_token(self):
         id_token = self.id_token
@@ -36,7 +38,8 @@ class GoogleRawFlowService:
     SCOPES = [
         "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/userinfo.profile",
-        'openid',
+        "https://www.googleapis.com/auth/spreadsheets",
+        "openid",
     ]
 
     def __init__(self):
@@ -50,7 +53,6 @@ class GoogleRawFlowService:
 
     def _get_redirect_uri(self):
         return settings.REDIRECT_URL
-        
 
     def get_authorization_url(self):
         redirect_uri = self._get_redirect_uri()
@@ -88,7 +90,10 @@ class GoogleRawFlowService:
         tokens = response.json()
 
         google_tokens = GoogleAccessTokens(
-            id_token=tokens["id_token"], access_token=tokens["access_token"]
+            id_token=tokens.get("id_token"),
+            access_token=tokens.get("access_token"),
+            refresh_token=tokens.get("refresh_token"),
+            expires_in=tokens.get("expires_in"),
         )
 
         return google_tokens

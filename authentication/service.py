@@ -22,7 +22,6 @@ class GoogleAccessTokens:
     id_token: str
     access_token: str
     refresh_token: str
-    expires_in: str
 
     def decode_id_token(self):
         id_token = self.id_token
@@ -93,7 +92,6 @@ class GoogleRawFlowService:
             id_token=tokens.get("id_token"),
             access_token=tokens.get("access_token"),
             refresh_token=tokens.get("refresh_token"),
-            expires_in=tokens.get("expires_in"),
         )
 
         return google_tokens

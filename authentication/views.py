@@ -5,7 +5,6 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from django.conf import settings
 from authentication.utils import store_tokens
 
 
@@ -82,25 +81,6 @@ class GoogleAPI(PublicAPI):
                 "access": str(token.access_token),
                 "refresh": str(refresh),
             }
-        )
-
-        response.set_cookie(
-            "access",
-            str(token.access_token),
-            max_age=settings.AUTH_COOKIE_MAX_AGE,
-            path=settings.AUTH_COOKIE_PATH,
-            secure=settings.AUTH_COOKIE_SECURE,
-            httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-            samesite=settings.AUTH_COOKIE_SAMESITE,
-        )
-        response.set_cookie(
-            "refresh",
-            str(refresh),
-            max_age=settings.AUTH_COOKIE_MAX_AGE,
-            path=settings.AUTH_COOKIE_PATH,
-            secure=settings.AUTH_COOKIE_SECURE,
-            httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-            samesite=settings.AUTH_COOKIE_SAMESITE,
         )
 
         return response

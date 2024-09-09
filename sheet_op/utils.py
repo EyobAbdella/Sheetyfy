@@ -14,7 +14,7 @@ def store_tokens(user, access_token, refresh_token):
     token.save()
 
 
-def read_google_sheet(user, sheet_id):
+def read_sheet(user, sheet_id):
 
     try:
         token = GoogleSheetToken.objects.get(user=user)

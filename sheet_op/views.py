@@ -2,10 +2,10 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from sheet_op.utils import read_sheet, write_sheet
-from .serializers import GetSheetSerializer
+from .serializers import SheetSerializer
 
 
-class GetSheet(APIView):
+class SheetView(APIView):
     def get(self, request):
         sheet_url = request.query_params.get("sheet_url")
         if not sheet_url:
@@ -14,7 +14,7 @@ class GetSheet(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = GetSheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 
@@ -27,7 +27,11 @@ class GetSheet(APIView):
             )
 
         headers = sheet_data[0]
-        data = [dict(zip(headers, row)) for row in sheet_data[1:]]
+        rows = sheet_data[1:]
+        data = [
+            {"row_id": idx + 2, **dict(zip(headers, row))}
+            for idx, row in enumerate(rows)
+        ]
 
         return Response(data)
 
@@ -39,7 +43,7 @@ class GetSheet(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = GetSheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 

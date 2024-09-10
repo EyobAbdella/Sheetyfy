@@ -2,7 +2,7 @@ from rest_framework import serializers
 import re
 
 
-class GetSheetSerializer(serializers.Serializer):
+class SheetSerializer(serializers.Serializer):
     sheet_url = serializers.URLField()
 
     def validate_sheet_url(self, value):

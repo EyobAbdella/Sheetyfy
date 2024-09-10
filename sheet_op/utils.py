@@ -84,3 +84,69 @@ def write_sheet(user, sheet_id, values, range_name):
     )
 
     return result
+
+
+def update_sheet(user, sheet_id, values, range_name):
+    credentials = get_credentials(user)
+    if not credentials:
+        return None
+
+    service = build("sheets", "v4", credentials=credentials)
+    sheet = service.spreadsheets()
+
+    body = {"values": [values]}
+
+    result = (
+        sheet.values()
+        .update(
+            spreadsheetId=sheet_id,
+            range=range_name,
+            valueInputOption="RAW",
+            body=body,
+        )
+        .execute()
+    )
+
+    return result
+
+
+def delete_sheet(user, sheet_id, row_id, sheet_title):
+    credentials = get_credentials(user)
+    if not credentials:
+        return None
+
+    service = build("sheets", "v4", credentials=credentials)
+
+    row_index = int(row_id) - 1
+
+    spreadsheet = service.spreadsheets().get(spreadsheetId=sheet_id).execute()
+    sheet_list = spreadsheet.get("sheets", [])
+
+    sheet_id_number = None
+    for sheet in sheet_list:
+        if sheet["properties"]["title"].lower() == sheet_title.lower():
+            sheet_id_number = sheet["properties"]["sheetId"]
+            break
+
+    if sheet_id_number is None:
+        return None
+
+    requests = [
+        {
+            "deleteDimension": {
+                "range": {
+                    "sheetId": sheet_id_number,
+                    "dimension": "ROWS",
+                    "startIndex": row_index,
+                    "endIndex": row_index + 1,
+                }
+            }
+        }
+    ]
+
+    body = {"requests": requests}
+    result = (
+        service.spreadsheets().batchUpdate(spreadsheetId=sheet_id, body=body).execute()
+    )
+
+    return result

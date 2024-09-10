@@ -34,7 +34,22 @@ def get_credentials(user):
     return credentials
 
 
-def read_sheet(user, sheet_id, range_name="Sheet1!A1:D10"):
+def get_sheet_titles(user, sheet_id):
+    credentials = get_credentials(user)
+    if not credentials:
+        return None
+
+    service = build("sheets", "v4", credentials=credentials)
+    spreadsheet = service.spreadsheets().get(spreadsheetId=sheet_id).execute()
+
+    sheet_titles = [
+        sheet["properties"]["title"] for sheet in spreadsheet.get("sheets", [])
+    ]
+
+    return sheet_titles
+
+
+def read_sheet(user, sheet_id, range_name):
     credentials = get_credentials(user)
     if not credentials:
         return None
@@ -46,7 +61,7 @@ def read_sheet(user, sheet_id, range_name="Sheet1!A1:D10"):
     return result.get("values", [])
 
 
-def write_sheet(user, sheet_id, values, range_name="Sheet1"):
+def write_sheet(user, sheet_id, values, range_name):
     credentials = get_credentials(user)
     if not credentials:
         return None

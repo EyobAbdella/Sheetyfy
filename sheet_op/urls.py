@@ -1,4 +1,7 @@
 from django.urls import path
 from . import views
 
-urlpatterns = [path("sheet/", views.SheetView.as_view())]
+urlpatterns = [
+    path("sheet/", views.SheetTitleView.as_view()),
+    path("sheet/<str:sheet_title>/", views.SheetView.as_view()),
+]

@@ -9,9 +9,10 @@ Clone the repository:
     cd Sheety.co-Backend-by-Kalkidan
 
 Install the dependencies:
+
     python3 -m venv venv
 
-    source venv/bin/active
+    source venv/bin/activate
 
     pip install -r requirements.txt
 
@@ -20,6 +21,7 @@ Set up Google OAuth credentials:
   Add your OAuth credentials in the .env
 
 Run the Django server:
+
     python manage.py migrate 
 
     python manage.py runserver

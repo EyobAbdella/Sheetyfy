@@ -4,11 +4,11 @@ from rest_framework import status
 from sheet_op.utils import (
     delete_sheet,
     read_sheet,
-    get_sheet_titles,
+    get_sheet_metadata,
     update_sheet,
     write_sheet,
 )
-from .serializers import SheetSerializer
+from .serializers import CreateSheetSerializer, SheetURLSerializer
 
 
 class SheetView(APIView):
@@ -20,7 +20,7 @@ class SheetView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 
@@ -51,7 +51,7 @@ class SheetView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 
@@ -73,7 +73,7 @@ class SheetView(APIView):
         )
 
 
-class SheetTitleView(APIView):
+class CreateSheetView(APIView):
     def get(self, request):
         sheet_url = request.query_params.get("sheet_url")
         if not sheet_url:
@@ -82,14 +82,42 @@ class SheetTitleView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
-        sheet_titles = [
-            {"sheet_title": title} for title in get_sheet_titles(request.user, sheet_id)
-        ]
+
+        meta_data = get_sheet_metadata(request.user, sheet_id)
+
+        sheet_titles = {
+            "project_name": meta_data[1],
+            "sheet_titles": [{"title": title} for title in meta_data[0]],
+        }
 
         return Response(sheet_titles)
+
+    def post(self, request):
+        sheet_url = request.query_params.get("sheet_url")
+        if not sheet_url:
+            return Response(
+                {"detail": "sheet_url parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
+        serializer.is_valid(raise_exception=True)
+        sheet_id = serializer.get_sheet_id()
+
+        meta_data = get_sheet_metadata(request.user, sheet_id)
+        data = {
+            "user": request.user.id,
+            "project_name": meta_data[1],
+            "sheet_id": sheet_id,
+            "sheet_titles": [{"title": title} for title in meta_data[0]],
+        }
+        create_serializer = CreateSheetSerializer(data=data)
+        create_serializer.is_valid(raise_exception=True)
+        create_serializer.save()
+        return Response(create_serializer.data)
 
 
 class SheetDetailView(APIView):
@@ -101,7 +129,7 @@ class SheetDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
         if row_id <= 1:
@@ -134,7 +162,7 @@ class SheetDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 
@@ -160,7 +188,7 @@ class SheetDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetSerializer(data={"sheet_url": sheet_url})
+        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
         serializer.is_valid(raise_exception=True)
         sheet_id = serializer.get_sheet_id()
 

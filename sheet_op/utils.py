@@ -34,7 +34,7 @@ def get_credentials(user):
     return credentials
 
 
-def get_sheet_titles(user, sheet_id):
+def get_sheet_metadata(user, sheet_id):
     credentials = get_credentials(user)
     if not credentials:
         return None
@@ -46,7 +46,8 @@ def get_sheet_titles(user, sheet_id):
         sheet["properties"]["title"] for sheet in spreadsheet.get("sheets", [])
     ]
 
-    return sheet_titles
+    project_name = spreadsheet.get("properties", {}).get("title", "Untitled")
+    return sheet_titles, project_name
 
 
 def read_sheet(user, sheet_id, range_name):

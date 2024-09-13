@@ -1,30 +1,39 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from sheet_op.utils import (
+from rest_framework.permissions import IsAuthenticated
+from .permissions import SheetAuthorizationPermission
+from .utils import (
     delete_sheet,
     read_sheet,
     get_sheet_metadata,
     update_sheet,
     write_sheet,
 )
-from .serializers import CreateSheetSerializer, SheetURLSerializer
+from .serializers import (
+    BasicAuthSerializer,
+    BearerTokenSerializer,
+    CreateSheetSerializer,
+    NoneAuthSerializer,
+    SheetTitleSerializer,
+    SheetURLSerializer,
+)
+from .models import Sheet, SheetTitle
 
 
 class SheetView(APIView):
-    def get(self, request, sheet_title):
-        sheet_url = request.query_params.get("sheet_url")
-        if not sheet_url:
-            return Response(
-                {"detail": "sheet_url parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+    permission_classes = [SheetAuthorizationPermission]
 
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
+    def get(self, request, uuid, project_name, sheet_title):
+        try:
+            queryset = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response({""}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CreateSheetSerializer(queryset)
+        sheet_id = serializer.data.get("sheet_id")
+        user = serializer.data.get("user")
 
-        sheet_data = read_sheet(request.user, sheet_id, sheet_title)
+        sheet_data = read_sheet(user, sheet_id, sheet_title)
 
         if not sheet_data:
             return Response(
@@ -39,21 +48,21 @@ class SheetView(APIView):
             row_dict = dict.fromkeys(headers, "")
             for header, value in zip(headers, row):
                 row_dict[header] = value
+
+            row_dict = {k: v for k, v in row_dict.items() if k != ""}
+
             data.append({"row_id": idx + 2, **row_dict})
 
         return Response(data)
 
-    def post(self, request, sheet_title):
-        sheet_url = request.query_params.get("sheet_url")
-        if not sheet_url:
-            return Response(
-                {"detail": "sheet_url parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
+    def post(self, request, uuid, project_name, sheet_title):
+        try:
+            queryset = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response({""}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CreateSheetSerializer(queryset)
+        sheet_id = serializer.data.get("sheet_id")
+        user = serializer.data.get("user")
 
         if not request.data:
             return Response(
@@ -61,19 +70,21 @@ class SheetView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        header = read_sheet(request.user, sheet_id, f"{sheet_title}!1:1")
+        header = read_sheet(user, sheet_id, f"{sheet_title}!1:1")
         values = [
             [data[key] if data.get(key) else "" for key in header[0]]
             for data in request.data
         ]
 
-        write_sheet(request.user, sheet_id, values, sheet_title)
+        write_sheet(user, sheet_id, values, sheet_title)
         return Response(
             {"detail": "Data created successfully."}, status=status.HTTP_201_CREATED
         )
 
 
 class CreateSheetView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
         sheet_url = request.query_params.get("sheet_url")
         if not sheet_url:
@@ -82,18 +93,21 @@ class CreateSheetView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
+        url_serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
+        url_serializer.is_valid(raise_exception=True)
+        sheet_id = url_serializer.get_sheet_id()
 
         meta_data = get_sheet_metadata(request.user, sheet_id)
 
-        sheet_titles = {
+        data = {
+            "user": request.user.id,
             "project_name": meta_data[1],
-            "sheet_titles": [{"title": title} for title in meta_data[0]],
+            "sheet_id": sheet_id,
+            "sheet_title": [{"title": title} for title in meta_data[0]],
         }
-
-        return Response(sheet_titles)
+        serializer = CreateSheetSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.data)
 
     def post(self, request):
         sheet_url = request.query_params.get("sheet_url")
@@ -112,7 +126,7 @@ class CreateSheetView(APIView):
             "user": request.user.id,
             "project_name": meta_data[1],
             "sheet_id": sheet_id,
-            "sheet_titles": [{"title": title} for title in meta_data[0]],
+            "sheet_title": [{"title": title} for title in meta_data[0]],
         }
         create_serializer = CreateSheetSerializer(data=data)
         create_serializer.is_valid(raise_exception=True)
@@ -121,24 +135,22 @@ class CreateSheetView(APIView):
 
 
 class SheetDetailView(APIView):
-    def get(self, request, sheet_title, row_id):
-        sheet_url = request.query_params.get("sheet_url")
-        if not sheet_url:
-            return Response(
-                {"detail": "sheet_url parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+    permission_classes = [SheetAuthorizationPermission]
 
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
-        if row_id <= 1:
+    def get(self, request, uuid, project_name, sheet_title, row_id):
+        try:
+            queryset = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response({""}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CreateSheetSerializer(queryset)
+        sheet_id = serializer.data.get("sheet_id")
+        user = serializer.data.get("user")
+
+        if int(row_id) <= 1:
             return Response({"detail": "Row start from 2"})
 
-        sheet_data = read_sheet(
-            request.user, sheet_id, f"{sheet_title}!{row_id}:{row_id}"
-        )
-        headers = read_sheet(request.user, sheet_id, f"{sheet_title}!1:1")
+        sheet_data = read_sheet(user, sheet_id, f"{sheet_title}!{row_id}:{row_id}")
+        headers = read_sheet(user, sheet_id, f"{sheet_title}!1:1")
 
         if not sheet_data:
             return Response(
@@ -154,45 +166,89 @@ class SheetDetailView(APIView):
 
         return Response(data)
 
-    def put(self, request, sheet_title, row_id):
-        sheet_url = request.query_params.get("sheet_url")
-        if not sheet_url:
-            return Response(
-                {"detail": "sheet_url parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
+    def put(self, request, uuid, project_name, sheet_title, row_id):
+        try:
+            queryset = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response({""}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CreateSheetSerializer(queryset)
+        sheet_id = serializer.data.get("sheet_id")
+        user = serializer.data.get("user")
 
         if not request.data:
             return Response(
                 {"detail": "No data provided for creation."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        header = read_sheet(request.user, sheet_id, f"{sheet_title}!1:1")
+        header = read_sheet(user, sheet_id, f"{sheet_title}!1:1")
         data = request.data
         values = [data.get(key) for key in header[0]]
 
-        update_sheet(
-            request.user, sheet_id, values, f"{sheet_title}!A{row_id}:Z{row_id}"
-        )
+        update_sheet(user, sheet_id, values, f"{sheet_title}!A{row_id}:Z{row_id}")
         return Response({"detail": "Data updated successfully."})
 
-    def delete(self, request, sheet_title, row_id):
-        sheet_url = request.query_params.get("sheet_url")
-        if not sheet_url:
-            return Response(
-                {"detail": "sheet_url parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+    def delete(self, request, uuid, project_name, sheet_title, row_id):
+        try:
+            queryset = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response({""}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CreateSheetSerializer(queryset)
+        sheet_id = serializer.data.get("sheet_id")
+        user = serializer.data.get("user")
 
-        serializer = SheetURLSerializer(data={"sheet_url": sheet_url})
-        serializer.is_valid(raise_exception=True)
-        sheet_id = serializer.get_sheet_id()
-
-        delete_sheet(request.user, sheet_id, row_id, sheet_title)
+        delete_sheet(user, sheet_id, row_id, sheet_title)
         return Response(
             {"detail": "Deleted successfully."}, status=status.HTTP_204_NO_CONTENT
         )
+
+
+class SheetTitleView(APIView):
+    def get(self, request, uuid, project_name):
+        queryset = SheetTitle.objects.filter(
+            sheet__id=uuid, sheet__user=request.user.id
+        )
+        serializer = SheetTitleSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+    def delete(self, request, uuid, project_name):
+        queryset = SheetTitle.objects.filter(
+            sheet__id=uuid, sheet__user=request.user.id
+        )
+        queryset.delete()
+
+        return Response(
+            {"detail": "Google Sheet API deleted"}, status=status.HTTP_204_NO_CONTENT
+        )
+
+
+class BasicSheetAuthView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, uuid, project_name):
+        serializer = BasicAuthSerializer(
+            data=request.data, context={"uuid": uuid, "user_id": request.user.id}
+        )
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.save())
+
+
+class BearerTokenAuthView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, uuid, project_name):
+        serializer = BearerTokenSerializer(
+            data=request.data, context={"uuid": uuid, "user_id": request.user.id}
+        )
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.save())
+
+
+class NoneAuthView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, uuid, project_name):
+        serializer = NoneAuthSerializer(
+            data=request.data, context={"uuid": uuid, "user_id": request.user.id}
+        )
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.save())

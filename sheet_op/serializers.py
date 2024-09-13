@@ -1,5 +1,7 @@
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 from .models import Sheet, SheetTitle
+import base64
 import re
 
 
@@ -29,18 +31,75 @@ class SheetTitleSerializer(serializers.ModelSerializer):
 
 
 class CreateSheetSerializer(serializers.ModelSerializer):
-    sheet_titles = SheetTitleSerializer(many=True)
+    sheet_title = SheetTitleSerializer(many=True)
 
     class Meta:
         model = Sheet
-        fields = ["id", "user", "project_name", "sheet_id", "sheet_titles"]
+        fields = ["id", "user", "project_name", "sheet_id", "sheet_title"]
 
     def create(self, validated_data):
-        sheet_titles_data = validated_data.pop("sheet_titles", [])
+        sheet_title_data = validated_data.pop("sheet_title", [])
 
         sheet = Sheet.objects.create(**validated_data)
 
-        for title_data in sheet_titles_data:
+        for title_data in sheet_title_data:
+            print(title_data)
             SheetTitle.objects.create(sheet=sheet, **title_data)
 
         return sheet
+
+
+class BasicAuthSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField()
+
+    def create(self, validated_data):
+        uuid = self.context.get("uuid")
+        user_id = self.context.get("user_id")
+        username = validated_data.get("username")
+        password = validated_data.get("password")
+        credentials = f"{username}:{password}"
+        credentials_bytes = credentials.encode("utf-8")
+        encoded_credentials = base64.b64encode(credentials_bytes).decode("utf-8")
+        auth_header = f"Basic {encoded_credentials}"
+
+        try:
+            sheet = Sheet.objects.get(id=uuid, user_id=user_id)
+            sheet.authorization = encoded_credentials
+            sheet.auth_type = "Basic"
+            sheet.save()
+        except Sheet.DoesNotExist:
+            raise ValidationError("Sheet not found.")
+
+        return auth_header
+
+
+class BearerTokenSerializer(serializers.Serializer):
+    token = serializers.CharField()
+
+    def create(self, validated_data):
+        uuid = self.context.get("uuid")
+        user_id = self.context.get("user_id")
+        token = self.validated_data.get("token")
+        try:
+            sheet = Sheet.objects.get(id=uuid, user_id=user_id)
+            sheet.authorization = token
+            sheet.auth_type = "Bearer"
+            sheet.save()
+        except Sheet.DoesNotExist:
+            raise ValidationError("Sheet not found.")
+        return {"token": token}
+
+
+class NoneAuthSerializer(serializers.Serializer):
+    def create(self, validated_data):
+        uuid = self.context.get("uuid")
+        user_id = self.context.get("user_id")
+        try:
+            sheet = Sheet.objects.get(id=uuid, user_id=user_id)
+            sheet.authorization = None
+            sheet.auth_type = "None"
+            sheet.save()
+        except Sheet.DoesNotExist:
+            raise ValidationError("Sheet not found.")
+        return {"Authentication": "None"}

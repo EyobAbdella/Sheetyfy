@@ -39,11 +39,9 @@ class CreateSheetSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         sheet_title_data = validated_data.pop("sheet_title", [])
-
         sheet = Sheet.objects.create(**validated_data)
 
         for title_data in sheet_title_data:
-            print(title_data)
             SheetTitle.objects.create(sheet=sheet, **title_data)
 
         return sheet

@@ -151,3 +151,24 @@ def delete_sheet(user, sheet_id, row_id, sheet_title):
     )
 
     return result
+
+
+def create_sheet(user, title):
+    credentials = get_credentials(user)
+    if not credentials:
+        return None
+
+    service = build("sheets", "v4", credentials=credentials)
+
+    spreadsheet = {"properties": {"title": title}}
+
+    result = (
+        service.spreadsheets()
+        .create(body=spreadsheet, fields="spreadsheetId,properties")
+        .execute()
+    )
+
+    spreadsheet_id = result.get("spreadsheetId")
+    spreadsheet_title = result.get("properties", {}).get("title")
+
+    return spreadsheet_id

@@ -1,9 +1,11 @@
+from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from .permissions import SheetAuthorizationPermission
 from .utils import (
+    create_sheet,
     delete_sheet,
     read_sheet,
     get_sheet_metadata,
@@ -19,6 +21,8 @@ from .serializers import (
     SheetURLSerializer,
 )
 from .models import Sheet, SheetTitle
+import json
+import os
 
 
 class SheetView(APIView):
@@ -218,6 +222,47 @@ class SheetTitleView(APIView):
 
         return Response(
             {"detail": "Google Sheet API deleted"}, status=status.HTTP_204_NO_CONTENT
+        )
+
+
+class SheetTemplateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        file_path = os.path.join(settings.BASE_DIR, "templates.json")
+        with open(file_path, "r") as file:
+            templates = json.load(file)
+        return Response(templates)
+
+    def post(self, request):
+        file_path = os.path.join(settings.BASE_DIR, "templates.json")
+        with open(file_path, "r") as file:
+            templates = json.load(file)
+        template_name = request.data.get("template_name")
+        values = templates.get(template_name)
+        if not values:
+            return Response(
+                {"detail": "Sheet Template Not Found."}, status.HTTP_404_NOT_FOUND
+            )
+        headers = list(values[0].keys())
+        sheet_data = [headers]
+        for item in values:
+            row = [item.get(header, "") for header in headers]
+            sheet_data.append(row)
+
+        sheet_id = create_sheet(request.user, template_name)
+        data = {
+            "user": request.user.id,
+            "project_name": template_name,
+            "sheet_id": sheet_id,
+            "sheet_title": [{"title": "Sheet1"}],
+        }
+        create_serializer = CreateSheetSerializer(data=data)
+        create_serializer.is_valid(raise_exception=True)
+        create_serializer.save()
+        write_sheet(request.user, sheet_id, sheet_data, "Sheet1")
+        return Response(
+            {"detail": "Deleted successfully."}, status=status.HTTP_204_NO_CONTENT
         )
 
 

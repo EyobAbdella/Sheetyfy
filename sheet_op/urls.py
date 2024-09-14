@@ -26,7 +26,7 @@ urlpatterns = [
         views.BearerTokenAuthView.as_view(),
     ),
     re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/auth/None/$",
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/auth/none/$",
         views.NoneAuthView.as_view(),
     ),
 ]

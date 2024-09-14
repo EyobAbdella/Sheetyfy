@@ -35,7 +35,7 @@ Run the Django server:
 
 ## SheetAPI Endpoints
 
-## 1. Get Sheet Titles
+## 1. Get Sheet ProjectName, SheetId, Titles
 Retrieve all sheet titles from a Google Sheet.
 
 - **URL**: `/api/sheet/`
@@ -46,27 +46,41 @@ Retrieve all sheet titles from a Google Sheet.
   GET http://127.0.0.1:8000/api/sheet/?sheet_url={your_sheet_url}
 
 
-## 2. Get Sheet Data
+## 2. Create Project
 Fetch data from a specific sheet.
 
-- **URL**: `/api/sheet/<sheet_title>/`
+- **URL**: `/api/sheet/`
 - **Method**: `GET`
 - **Query Params**: 
   - `sheet_url`: (required) The URL of the Google Sheet.
 - **Example**: 
-  GET http://127.0.0.1:8000/api/sheet/{your_sheet_title}/?sheet_url={your_sheet_url}
+  POST http://127.0.0.1:8000/api/sheet/{your_sheet_title}/?sheet_url={your_sheet_url}
+
+## 3. Get Sheet Projects
+Retrieve all sheet titles from a Google Sheet.
+
+- **URL**: `/api/sheet/`
+- **Method**: `GET`
+- **Example**: 
+  GET http://127.0.0.1:8000/api/sheet/projects
+
+## 4. Get Sheet Data
+Retrieve all sheet titles from a Google Sheet.
+
+- **URL**: `/api/sheet/<uuid>/<project_name>/<sheet_title>`
+- **Method**: `GET`
+- **Example**: 
+  GET http://127.0.0.1:8000/api/sheet/5efd76db-d9ea-4781-9567-542de4efb7e1/Year/StudentList
 
 
-## 3. Add Data to Sheet
+## 5. Add Data to Sheet
 Add data rows to a specific sheet.
 
 
-- **URL**: `/api/sheet/<sheet_title>`
+- **URL**: `/api/sheet/<uuid>/<project_name>/<sheet_title>`
 - **Method**: `POST`
-- **Query Params**: 
-  - `sheet_url`: (required) The URL of the Google Sheet.
 - **Example**: 
-  POST http://127.0.0.1:8000/api/sheet/{your_sheet_title}/?sheet_url={your_sheet_url}
+  POST http://127.0.0.1:8000/api/sheet/5efd76db-d9ea-4781-9567-542de4efb7e1/Year/StudentList
 
   Body:
     [
@@ -86,28 +100,24 @@ Add data rows to a specific sheet.
 
 
 
-## 4. Get Row Data
+## 6. Get Row Data
 Retrieve data for a specific row in the sheet.
 
-- **URL**: `/api/sheet/<sheet_title>/<row_id>/`
+- **URL**: `/api/sheet/<uuid>/<project_name>/<sheet_title>/<row_id>`
 - **Method**: `GET`
-- **Query Params**: 
-  - `sheet_url`: (required) The URL of the Google Sheet.
 - **Example**: 
-    GET http://127.0.0.1:8000/api/sheet/{your_sheet_title}/{row_id}/?sheet_url={your_sheet_url}
+    GET http://127.0.0.1:8000/api/sheet/5efd76db-d9ea-4781-9567-542de4efb7e1/Year/StudentList/2
 
 
 
-## 5. Update Row Data
+## 7. Update Row Data
 Update data for a specific row in the sheet.
 
-- **URL**: `/api/sheet/<sheet_title>/<row_id>/`
+- **URL**: `/api/sheet/<uuid>/<project_name>/<sheet_title>/<row_id>`
 - **Method**: `PUT`
-- **Query Params**: 
-  - `sheet_url`: (required) The URL of the Google Sheet.
-  - `Body`: JSON object containing updated row data.
 - **Example**: 
-    PUT http://127.0.0.1:8000/api/sheet/{your_sheet_title}/{row_id}/?sheet_url={your_sheet_url}
+    PUT http://127.0.0.1:8000/api/sheet/5efd76db-d9ea-4781-9567-542de4efb7e1/Year/StudentList/2
+    
 
     Body:
     {
@@ -117,16 +127,46 @@ Update data for a specific row in the sheet.
 
 
 
-## 6. Delete Row Data
+## 8. Delete Row Data
 Delete a specific row from the sheet.
 
-- **URL**: `/api/sheet/<sheet_title>/<row_id>/`
+- **URL**: `/api/sheet/<uuid>/<project_name>/<sheet_title>/<row_id>`
 - **Method**: `DELETE`
-- **Query Params**: 
-  - `sheet_url`: (required) The URL of the Google Sheet.
 - **Example**: 
-    DELETE http://127.0.0.1:8000/api/sheet/{your_sheet_title}/{row_id}/?sheet_url={your_sheet_url}
+    DELETE http://127.0.0.1:8000/api/sheet/5efd76db-d9ea-4781-9567-542de4efb7e1/Year/StudentList/2
 
 
 
+### 9. Sheet Project Auth
+
+# 1.None
+      POST http://127.0.0.1:8000/api/sheet/<UUID>/<project_name>/auth/none
+
+# 2. Basic 
+    POST http://127.0.0.1:8000/api/sheet/<UUID>/<project_name>/auth/basic/
+     {
+      "username": "Hello",
+      "password": "Hello"
+
+     }
+
+# 2. Basic 
+    POST http://127.0.0.1:8000/api/sheet/<UUID>/<project_name>/auth/bearer-token/
+     {
+      "token": "",
+
+    }
+
+
+### 10. Sheet Templates
+  # 1.Get Sheet Templates
+
+    GET http://127.0.0.1:8000/api/sheet/templates
+
+  # 2. Create Sheet Template
+    POST http://127.0.0.1:8000/api/sheet/templates
+
+    {
+      "template_name": "restaurant_menu"
+    }
 

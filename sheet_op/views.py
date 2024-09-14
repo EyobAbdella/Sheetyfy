@@ -225,6 +225,15 @@ class SheetTitleView(APIView):
         )
 
 
+class SheetProjects(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = Sheet.objects.filter(user=request.user.id)
+        serializer = CreateSheetSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+
 class SheetTemplateView(APIView):
     permission_classes = [IsAuthenticated]
 

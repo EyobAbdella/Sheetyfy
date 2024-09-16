@@ -271,7 +271,7 @@ class SheetTemplateView(APIView):
         create_serializer.save()
         write_sheet(request.user, sheet_id, sheet_data, "Sheet1")
         return Response(
-            {"detail": "Deleted successfully."}, status=status.HTTP_204_NO_CONTENT
+            {"detail": "Created successfully."}, status=status.HTTP_204_NO_CONTENT
         )
 
 

@@ -208,6 +208,7 @@ class SheetDetailView(APIView):
 
 class SheetTitleView(APIView):
     permission_classes = [IsAuthenticated]
+
     def get(self, request, uuid, project_name):
         queryset = SheetTitle.objects.filter(
             sheet__id=uuid, sheet__user=request.user.id

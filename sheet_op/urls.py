@@ -6,6 +6,10 @@ urlpatterns = [
     path("sheet/templates", views.SheetTemplateView.as_view()),
     path("sheet/projects", views.SheetProjects.as_view()),
     re_path(
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/header/$",
+        views.HeaderView.as_view(),
+    ),
+    re_path(
         r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/$",
         views.SheetView.as_view(),
     ),

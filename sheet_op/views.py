@@ -252,7 +252,7 @@ class SheetTemplateView(APIView):
     def get(self, request):
         file_path = os.path.join(settings.BASE_DIR, "templates.json")
         with open(file_path, "r") as file:
-            templates = json.load(file)
+            templates = [json.load(file)]
         return Response(templates)
 
     def post(self, request):
@@ -284,7 +284,7 @@ class SheetTemplateView(APIView):
         create_serializer.save()
         write_sheet(request.user, sheet_id, sheet_data, "Sheet1")
         return Response(
-            {"detail": "Created successfully."}, status=status.HTTP_204_NO_CONTENT
+            {"detail": "Created successfully."}, status=status.HTTP_201_CREATED
         )
 
 

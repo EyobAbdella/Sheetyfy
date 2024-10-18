@@ -265,11 +265,12 @@ class SheetTemplateView(APIView):
             return Response(
                 {"detail": "Sheet Template Not Found."}, status.HTTP_404_NOT_FOUND
             )
-        headers = list(values[0].keys())
+
+        headers = request.data.get("Headers")
+
         sheet_data = [headers]
-        for item in values:
-            row = [item.get(header, "") for header in headers]
-            sheet_data.append(row)
+        for item in values["data"]:
+            sheet_data.append(list(item.values()))
 
         sheet_id = create_sheet(request.user, template_name)
         data = {

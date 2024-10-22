@@ -34,3 +34,13 @@ class SheetTitle(models.Model):
     sheet = models.ForeignKey(
         Sheet, on_delete=models.CASCADE, related_name="sheet_title"
     )
+
+
+class TemplateSheet(models.Model):
+    sheet = models.OneToOneField(
+        Sheet, on_delete=models.CASCADE, related_name="template"
+    )
+    template_name = models.CharField(max_length=255)
+    header_txt = models.TextField()
+    footer_txt = models.TextField()
+    header_pair = models.JSONField()

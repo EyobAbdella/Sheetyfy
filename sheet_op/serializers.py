@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from .models import Sheet, SheetTitle
+from .models import Sheet, SheetTitle, TemplateSheet
 import base64
 import re
 
@@ -101,3 +101,15 @@ class NoneAuthSerializer(serializers.Serializer):
         except Sheet.DoesNotExist:
             raise ValidationError("Sheet not found.")
         return {"Authentication": "None"}
+
+
+class TemplateSheetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TemplateSheet
+        fields = [
+            "sheet",
+            "template_name",
+            "header_txt",
+            "footer_txt",
+            "header_pair",
+        ]

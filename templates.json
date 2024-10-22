@@ -1,202 +1,31 @@
 {
-  "restaurant_menu": {
-    "headers": {
-      "defaultHeaders": ["category", "dish_name", "description", "price"],
-      "optionalHeaders": ["food_category", "dish_title", "meal_details", "cost"]
-    },
-    "data": [
-      {
-        "category": "Appetizers",
-        "dish_name": "Garlic Bread",
-        "description": "Toasted bread with garlic butter",
-        "price": "$5"
-      },
-      {
-        "category": "Appetizers",
-        "dish_name": "Bruschetta",
-        "description": "Grilled bread topped with tomatoes and basil",
-        "price": "$7"
-      },
-      {
-        "category": "Main Course",
-        "dish_name": "Grilled Salmon",
-        "description": "Fresh salmon with lemon butter sauce",
-        "price": "$15"
-      },
-      {
-        "category": "Main Course",
-        "dish_name": "Spaghetti Carbonara",
-        "description": "Pasta with pancetta, eggs, and cheese",
-        "price": "$12"
-      },
-      {
-        "category": "Desserts",
-        "dish_name": "Tiramisu",
-        "description": "Italian coffee-flavored dessert",
-        "price": "$6"
-      },
-      {
-        "category": "Desserts",
-        "dish_name": "Cheesecake",
-        "description": "Creamy cheesecake with a graham cracker crust",
-        "price": "$7"
-      },
-      {
-        "category": "Beverages",
-        "dish_name": "Iced Tea",
-        "description": "Fresh brewed iced tea",
-        "price": "$3"
-      },
-      {
-        "category": "Beverages",
-        "dish_name": "Espresso",
-        "description": "Strong Italian coffee",
-        "price": "$4"
-      }
-    ]
-  },
-  "mosque_prayer_timings": {
-    "headers": {
-      "defaultHeaders": ["day", "fajr", "dhuhr", "asr", "maghrib", "isha"],
-      "optionalHeaders": ["day_of_week", "fajr_time", "dhuhr_time", "asr_time", "maghrib_time", "isha_time", "jummah_khutbah", "event_name", "event_description", "event_time"]
-    },
-    "data": [
-      {
-        "day": "Monday",
-        "fajr": "05:00 AM",
-        "dhuhr": "12:30 PM",
-        "asr": "03:45 PM",
-        "maghrib": "06:15 PM",
-        "isha": "07:30 PM",
-        "jummah_khutbah": "N/A",
-        "event_name": "Quran Class",
-        "event_description": "Kids' Quran learning class",
-        "event_time": "04:30 PM"
-      },
-      {
-        "day": "Friday",
-        "fajr": "05:00 AM",
-        "dhuhr": "12:30 PM",
-        "asr": "03:45 PM",
-        "maghrib": "06:15 PM",
-        "isha": "07:30 PM",
-        "jummah_khutbah": "01:30 PM",
-        "event_name": "Jummah Prayer",
-        "event_description": "Friday prayer with Khutbah",
-        "event_time": "01:30 PM"
-      },
-      {
-        "day": "Saturday",
-        "fajr": "05:15 AM",
-        "dhuhr": "12:45 PM",
-        "asr": "03:50 PM",
-        "maghrib": "06:20 PM",
-        "isha": "07:40 PM",
-        "jummah_khutbah": "N/A",
-        "event_name": "Community Iftar",
-        "event_description": "Gathering for Iftar during Ramadan",
-        "event_time": "06:45 PM"
-      },
-      {
-        "day": "Sunday",
-        "fajr": "05:15 AM",
-        "dhuhr": "12:45 PM",
-        "asr": "03:50 PM",
-        "maghrib": "06:20 PM",
-        "isha": "07:40 PM",
-        "jummah_khutbah": "N/A",
-        "event_name": "Family Picnic",
-        "event_description": "Picnic at the local park",
-        "event_time": "10:00 AM"
-      }
-    ]
-  },
-  "events": {
-    "headers": {
-      "defaultHeaders": ["event_name", "description", "date", "time", "venue"],
-      "optionalHeaders": ["event_title", "event_description", "event_date", "event_time", "event_location", "contact_person", "contact_details"]
-    },
-    "data": [
-      {
-        "event_name": "Annual Conference",
-        "description": "Conference on Tech Innovations",
-        "date": "15th Oct",
-        "time": "09:00 AM",
-        "venue": "Grand Hall, City Center",
-        "contact_person": "John Doe",
-        "contact_details": "john@example.com"
-      },
-      {
-        "event_name": "Wedding Reception",
-        "description": "Reception for Sarah & James' Wedding",
-        "date": "22nd Oct",
-        "time": "06:00 PM",
-        "venue": "The Green Lawn Park",
-        "contact_person": "Event Manager",
-        "contact_details": "info@greenpark.com"
-      },
-      {
-        "event_name": "Music Concert",
-        "description": "Live Performance by Local Bands",
-        "date": "30th Oct",
-        "time": "07:00 PM",
-        "venue": "The Arena",
-        "contact_person": "Jane Smith",
-        "contact_details": "jane@arena.com"
-      },
-      {
-        "event_name": "Charity Auction",
-        "description": "Fundraising auction for local charity",
-        "date": "5th Nov",
-        "time": "02:00 PM",
-        "venue": "Community Hall",
-        "contact_person": "Sam Johnson",
-        "contact_details": "sam@charity.com"
-      }
-    ]
-  },
-  "handyman_services": {
-    "headers": {
-      "defaultHeaders": ["service_name", "description", "price", "contact_details"],
-      "optionalHeaders": ["service_title", "service_description", "service_fee", "contact_info", "availability"]
-    },
-    "data": [
-      {
-        "service_name": "Plumbing",
-        "description": "Fixing leaks, installing new faucets",
-        "price": "$50",
-        "contact_details": "info@handymansvc.com",
-        "availability": "24/7"
-      },
-      {
-        "service_name": "Electrical Repair",
-        "description": "Fixing electrical faults, installing lights",
-        "price": "$60",
-        "contact_details": "john@handymansvc.com",
-        "availability": "Mon-Sat"
-      },
-      {
-        "service_name": "Carpentry",
-        "description": "Custom shelves, door installation",
-        "price": "$70",
-        "contact_details": "jane@handymansvc.com",
-        "availability": "Mon-Fri"
-      },
-      {
-        "service_name": "Painting",
-        "description": "Interior and exterior painting",
-        "price": "$100",
-        "contact_details": "paint@handymansvc.com",
-        "availability": "Weekends"
-      },
-      {
-        "service_name": "Appliance Repair",
-        "description": "Repairing washing machines, fridges",
-        "price": "$80",
-        "contact_details": "fix@handymansvc.com",
-        "availability": "24/7"
-      }
-    ]
-  }
+  "restaurant_menu": [
+    {"category": "Appetizers", "dish_name": "Garlic Bread", "description": "Toasted bread with garlic butter", "price": "$5"},
+    {"category": "Appetizers", "dish_name": "Bruschetta", "description": "Grilled bread topped with tomatoes and basil", "price": "$7"},
+    {"category": "Main Course", "dish_name": "Grilled Salmon", "description": "Fresh salmon with lemon butter sauce", "price": "$15"},
+    {"category": "Main Course", "dish_name": "Spaghetti Carbonara", "description": "Pasta with pancetta, eggs, and cheese", "price": "$12"},
+    {"category": "Desserts", "dish_name": "Tiramisu", "description": "Italian coffee-flavored dessert", "price": "$6"},
+    {"category": "Desserts", "dish_name": "Cheesecake", "description": "Creamy cheesecake with a graham cracker crust", "price": "$7"},
+    {"category": "Beverages", "dish_name": "Iced Tea", "description": "Fresh brewed iced tea", "price": "$3"},
+    {"category": "Beverages", "dish_name": "Espresso", "description": "Strong Italian coffee", "price": "$4"}
+  ],
+  "mosque_prayer_timings": [
+    {"day": "Monday", "fajr": "05:00 AM", "dhuhr": "12:30 PM", "asr": "03:45 PM", "maghrib": "06:15 PM", "isha": "07:30 PM", "jummah_khutbah": "N/A", "event_name": "Quran Class", "event_description": "Kids' Quran learning class", "event_time": "04:30 PM"},
+    {"day": "Friday", "fajr": "05:00 AM", "dhuhr": "12:30 PM", "asr": "03:45 PM", "maghrib": "06:15 PM", "isha": "07:30 PM", "jummah_khutbah": "01:30 PM", "event_name": "Jummah Prayer", "event_description": "Friday prayer with Khutbah", "event_time": "01:30 PM"},
+    {"day": "Saturday", "fajr": "05:15 AM", "dhuhr": "12:45 PM", "asr": "03:50 PM", "maghrib": "06:20 PM", "isha": "07:40 PM", "jummah_khutbah": "N/A", "event_name": "Community Iftar", "event_description": "Gathering for Iftar during Ramadan", "event_time": "06:45 PM"},
+    {"day": "Sunday", "fajr": "05:15 AM", "dhuhr": "12:45 PM", "asr": "03:50 PM", "maghrib": "06:20 PM", "isha": "07:40 PM", "jummah_khutbah": "N/A", "event_name": "Family Picnic", "event_description": "Picnic at the local park", "event_time": "10:00 AM"}
+  ],
+  "events": [
+    {"event_name": "Annual Conference", "description": "Conference on Tech Innovations", "date": "15th Oct", "time": "09:00 AM", "venue": "Grand Hall, City Center", "contact_person": "John Doe", "contact_details": "john@example.com"},
+    {"event_name": "Wedding Reception", "description": "Reception for Sarah & James' Wedding", "date": "22nd Oct", "time": "06:00 PM", "venue": "The Green Lawn Park", "contact_person": "Event Manager", "contact_details": "info@greenpark.com"},
+    {"event_name": "Music Concert", "description": "Live Performance by Local Bands", "date": "30th Oct", "time": "07:00 PM", "venue": "The Arena", "contact_person": "Jane Smith", "contact_details": "jane@arena.com"},
+    {"event_name": "Charity Auction", "description": "Fundraising auction for local charity", "date": "5th Nov", "time": "02:00 PM", "venue": "Community Hall", "contact_person": "Sam Johnson", "contact_details": "sam@charity.com"}
+  ],
+  "handyman_services": [
+    {"service_name": "Plumbing", "description": "Fixing leaks, installing new faucets", "price": "$50", "contact_details": "info@handymansvc.com", "availability": "24/7"},
+    {"service_name": "Electrical Repair", "description": "Fixing electrical faults, installing lights", "price": "$60", "contact_details": "john@handymansvc.com", "availability": "Mon-Sat"},
+    {"service_name": "Carpentry", "description": "Custom shelves, door installation", "price": "$70", "contact_details": "jane@handymansvc.com", "availability": "Mon-Fri"},
+    {"service_name": "Painting", "description": "Interior and exterior painting", "price": "$100", "contact_details": "paint@handymansvc.com", "availability": "Weekends"},
+    {"service_name": "Appliance Repair", "description": "Repairing washing machines, fridges", "price": "$80", "contact_details": "fix@handymansvc.com", "availability": "24/7"}
+  ]
 }
-

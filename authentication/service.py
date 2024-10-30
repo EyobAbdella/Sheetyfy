@@ -66,6 +66,7 @@ class GoogleRawFlowService:
             "access_type": "offline",
             "include_granted_scopes": "true",
             "prompt": "select_account",
+            # "prompt": "consent",
         }
 
         query_params = urlencode(params)

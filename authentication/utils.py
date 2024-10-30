@@ -6,5 +6,6 @@ def store_tokens(user, access_token, refresh_token):
         user=user,
     )
     token.set_access_token(access_token)
-    token.set_refresh_token(refresh_token)
+    if refresh_token:
+        token.set_refresh_token(refresh_token)
     token.save()

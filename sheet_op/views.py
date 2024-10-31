@@ -305,9 +305,7 @@ class SheetTemplateView(APIView):
         create_template.is_valid(raise_exception=True)
         create_template.save()
         write_sheet(request.user, sheet_id, sheet_data, "Sheet1")
-        return Response(
-            {"detail": "Created successfully."}, status=status.HTTP_201_CREATED
-        )
+        return Response(create_serializer.data, status=status.HTTP_201_CREATED)
 
 
 class TemplateSettingView(APIView):
@@ -327,6 +325,8 @@ class TemplateSettingView(APIView):
         sheet_id = sheet_serializer.data.get("sheet_id")
         sheet_headers = read_sheet(user, sheet_id, sheet_title)[0]
         data = serializer.data
+        sheet_url = sheet_query.sheet_id
+        data["sheet_url"] = sheet_url
         data["sheet_header"] = sheet_headers
         return Response(data)
 
@@ -345,15 +345,19 @@ class TemplateSettingView(APIView):
         header_pair = queryset.header_pair
         new_header_pair = request.data.get("header_pair")
 
+        template_name = request.data.get("template_name")
+        header_txt = request.data.get("header_txt")
+        footer_txt = request.data.get("footer_txt")
+
         if new_header_pair:
             for key, value in new_header_pair.items():
                 header_pair[key] = value
 
         update_data = {
             "sheet": queryset.sheet.id,
-            "template_name": queryset.template_name,
-            "header_txt": queryset.header_txt,
-            "footer_txt": queryset.footer_txt,
+            "template_name": template_name if header_txt else queryset.template_name,
+            "header_txt": header_txt if header_txt else queryset.header_txt,
+            "footer_txt": footer_txt if footer_txt else queryset.footer_txt,
             "header_pair": header_pair,
         }
 

@@ -355,7 +355,7 @@ class TemplateSettingView(APIView):
 
         update_data = {
             "sheet": queryset.sheet.id,
-            "template_name": template_name if header_txt else queryset.template_name,
+            "template_name": template_name if template_name else queryset.template_name,
             "header_txt": header_txt if header_txt else queryset.header_txt,
             "footer_txt": footer_txt if footer_txt else queryset.footer_txt,
             "header_pair": header_pair,

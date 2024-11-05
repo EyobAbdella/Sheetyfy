@@ -10,18 +10,6 @@ urlpatterns = [
         views.SheetProjectDetail.as_view(),
     ),
     re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/header/$",
-        views.HeaderView.as_view(),
-    ),
-    re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/$",
-        views.SheetView.as_view(),
-    ),
-    re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/(?P<row_id>\d+)/$",
-        views.SheetDetailView.as_view(),
-    ),
-    re_path(
         r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/basic/$",
         views.BasicSheetAuthView.as_view(),
     ),
@@ -32,5 +20,17 @@ urlpatterns = [
     re_path(
         r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/none/$",
         views.NoneAuthView.as_view(),
+    ),
+    re_path(
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/header/$",
+        views.HeaderView.as_view(),
+    ),
+    re_path(
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/$",
+        views.SheetView.as_view(),
+    ),
+    re_path(
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/(?P<row_id>\d+)/$",
+        views.SheetDetailView.as_view(),
     ),
 ]

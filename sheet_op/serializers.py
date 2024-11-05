@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from .models import Sheet, SheetTitle, TemplateSheet
+
+from sheet_op.utils import get_sheet_metadata
+from .models import Sheet, TemplateSheet
 import base64
 import re
 
@@ -24,27 +26,35 @@ class SheetURLSerializer(serializers.Serializer):
         return getattr(self, "sheet_id", None)
 
 
-class SheetTitleSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = SheetTitle
-        fields = ["id", "title"]
-
-
 class CreateSheetSerializer(serializers.ModelSerializer):
-    sheet_title = SheetTitleSerializer(many=True)
+    is_template = serializers.SerializerMethodField()
+    sheet_titles = serializers.SerializerMethodField()
 
     class Meta:
         model = Sheet
-        fields = ["id", "user", "project_name", "sheet_id", "sheet_title"]
+        fields = [
+            "id",
+            "user",
+            "project_name",
+            "sheet_id",
+            "is_template",
+            "sheet_titles",
+        ]
 
-    def create(self, validated_data):
-        sheet_title_data = validated_data.pop("sheet_title", [])
-        sheet = Sheet.objects.create(**validated_data)
+    def get_is_template(self, obj):
+        return hasattr(obj, "template")
 
-        for title_data in sheet_title_data:
-            SheetTitle.objects.create(sheet=sheet, **title_data)
+    def get_sheet_titles(self, obj):
+        user = self.context.get("user")
 
-        return sheet
+        if isinstance(obj, dict):
+            sheet_id = obj.get("sheet_id") or self.context.get("sheet_id")
+        else:
+            sheet_id = obj.sheet_id or self.context.get("sheet_id")
+
+        if not user or not sheet_id:
+            return None
+        return get_sheet_metadata(user, sheet_id)[0]
 
 
 class BasicAuthSerializer(serializers.Serializer):
@@ -108,7 +118,7 @@ class TemplateSheetSerializer(serializers.ModelSerializer):
         model = TemplateSheet
         fields = [
             "sheet",
-            "template_name",
+            "title",
             "header_txt",
             "footer_txt",
             "header_pair",

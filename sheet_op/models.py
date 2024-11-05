@@ -29,18 +29,11 @@ class Sheet(models.Model):
         super().save(*args, **kwargs)
 
 
-class SheetTitle(models.Model):
-    title = models.CharField(max_length=255)
-    sheet = models.ForeignKey(
-        Sheet, on_delete=models.CASCADE, related_name="sheet_title"
-    )
-
-
 class TemplateSheet(models.Model):
     sheet = models.OneToOneField(
         Sheet, on_delete=models.CASCADE, related_name="template"
     )
-    template_name = models.CharField(max_length=255)
+    title = models.CharField(max_length=255)
     header_txt = models.TextField()
     footer_txt = models.TextField()
     header_pair = models.JSONField()

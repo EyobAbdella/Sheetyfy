@@ -17,11 +17,10 @@ from .serializers import (
     BearerTokenSerializer,
     CreateSheetSerializer,
     NoneAuthSerializer,
-    SheetTitleSerializer,
     SheetURLSerializer,
     TemplateSheetSerializer,
 )
-from .models import Sheet, SheetTitle, TemplateSheet
+from .models import Sheet, TemplateSheet
 import json
 import os
 
@@ -114,7 +113,9 @@ class CreateSheetView(APIView):
             "sheet_id": sheet_id,
             "sheet_title": [{"title": title} for title in meta_data[0]],
         }
-        serializer = CreateSheetSerializer(data=data)
+        serializer = CreateSheetSerializer(
+            data=data, context={"user": request.user, "sheet_id": sheet_id}
+        )
         serializer.is_valid(raise_exception=True)
         return Response(serializer.data)
 
@@ -137,7 +138,9 @@ class CreateSheetView(APIView):
             "sheet_id": sheet_id,
             "sheet_title": [{"title": title} for title in meta_data[0]],
         }
-        create_serializer = CreateSheetSerializer(data=data)
+        create_serializer = CreateSheetSerializer(
+            data=data, context={"user": request.user}
+        )
         create_serializer.is_valid(raise_exception=True)
         create_serializer.save()
         return Response(create_serializer.data)
@@ -226,34 +229,98 @@ class SheetDetailView(APIView):
         )
 
 
-class SheetTitleView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, uuid, project_name):
-        queryset = SheetTitle.objects.filter(
-            sheet__id=uuid, sheet__user=request.user.id
-        )
-        serializer = SheetTitleSerializer(queryset, many=True)
-        return Response(serializer.data)
-
-    def delete(self, request, uuid, project_name):
-        queryset = SheetTitle.objects.filter(
-            sheet__id=uuid, sheet__user=request.user.id
-        )
-        queryset.delete()
-
-        return Response(
-            {"detail": "Google Sheet API deleted"}, status=status.HTTP_204_NO_CONTENT
-        )
-
-
 class SheetProjects(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         queryset = Sheet.objects.filter(user=request.user.id)
-        serializer = CreateSheetSerializer(queryset, many=True)
+        serializer = CreateSheetSerializer(
+            queryset, many=True, context={"user": request.user}
+        )
         return Response(serializer.data)
+
+
+class SheetProjectDetail(APIView):
+    def get(self, request, uuid):
+        user = request.user
+        try:
+            queryset = Sheet.objects.get(id=uuid, user=user.id)
+            is_template = hasattr(queryset, "template")
+        except Sheet.DoesNotExist:
+            return Response({"Not Found"}, status=status.HTTP_404_NOT_FOUND)
+        if is_template:
+            template_queryset = TemplateSheet.objects.get(
+                sheet__user=user.id, sheet__id=uuid
+            )
+            serializer = TemplateSheetSerializer(template_queryset)
+            sheet_id = queryset.sheet_id
+            sheet_headers = read_sheet(user, sheet_id, "Sheet1")[0]
+            data = serializer.data
+            data["id"] = data.pop("sheet")
+            sheet_url = queryset.sheet_id
+            data["sheet_id"] = sheet_url
+            data["sheet_header"] = sheet_headers
+            data["project_name"] = queryset.project_name
+            data["sheet_titles"] = get_sheet_metadata(user, sheet_id)[0]
+            return Response(data)
+        else:
+            serializer = CreateSheetSerializer(queryset, context={"user": request.user})
+            return Response(serializer.data)
+
+    def put(self, request, uuid):
+        user = request.user
+
+        queryset = TemplateSheet.objects.filter(
+            sheet__user=user.id, sheet__id=uuid
+        ).first()
+
+        if queryset is None:
+            return Response(
+                {"error": "Template not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        header_pair = queryset.header_pair
+        new_header_pair = request.data.get("header_pair")
+
+        title = request.data.get("title")
+        header_txt = request.data.get("header_txt")
+        footer_txt = request.data.get("footer_txt")
+
+        if new_header_pair:
+            for key, value in new_header_pair.items():
+                header_pair[key] = value
+
+        update_data = {
+            "sheet": queryset.sheet.id,
+            "title": title if title else queryset.title,
+            "header_txt": header_txt if header_txt else queryset.header_txt,
+            "footer_txt": footer_txt if footer_txt else queryset.footer_txt,
+            "header_pair": header_pair,
+        }
+
+        serializer = TemplateSheetSerializer(queryset, data=update_data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        serializer.data["id"] = serializer.data.pop("sheet")
+        return Response(serializer.data)
+
+    def delete(self, request, uuid):
+        user = request.user
+        try:
+            sheet_instance = Sheet.objects.get(id=uuid, user=user.id)
+
+            if hasattr(sheet_instance, "template"):
+                sheet_instance.template.delete()
+
+            sheet_instance.delete()
+
+            return Response(
+                {"detail": "Sheet deleted successfully."},
+                status=status.HTTP_204_NO_CONTENT,
+            )
+
+        except Sheet.DoesNotExist:
+            return Response({"error": "Not Found"}, status=status.HTTP_404_NOT_FOUND)
 
 
 class SheetTemplateView(APIView):
@@ -296,7 +363,7 @@ class SheetTemplateView(APIView):
         create_template = TemplateSheetSerializer(
             data={
                 "sheet": create_serializer.data.get("id"),
-                "template_name": template_name,
+                "title": template_name,
                 "header_txt": request.data.get("header_txt"),
                 "footer_txt": request.data.get("footer_txt"),
                 "header_pair": {header: header for header in headers},
@@ -308,70 +375,10 @@ class SheetTemplateView(APIView):
         return Response(create_serializer.data, status=status.HTTP_201_CREATED)
 
 
-class TemplateSettingView(APIView):
-    def get(self, request, uuid, sheet_title):
-        user = request.user
-        queryset = TemplateSheet.objects.filter(
-            sheet__user=user.id, sheet__id=uuid
-        ).first()
-        if queryset is None:
-            return Response(
-                {"error": "Template not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-        serializer = TemplateSheetSerializer(queryset)
-        template_id = serializer.data.get("sheet")
-        sheet_query = Sheet.objects.get(id=template_id)
-        sheet_serializer = CreateSheetSerializer(sheet_query)
-        sheet_id = sheet_serializer.data.get("sheet_id")
-        sheet_headers = read_sheet(user, sheet_id, sheet_title)[0]
-        data = serializer.data
-        sheet_url = sheet_query.sheet_id
-        data["sheet_url"] = sheet_url
-        data["sheet_header"] = sheet_headers
-        return Response(data)
-
-    def put(self, request, uuid, sheet_title):
-        user = request.user
-
-        queryset = TemplateSheet.objects.filter(
-            sheet__user=user.id, sheet__id=uuid
-        ).first()
-
-        if queryset is None:
-            return Response(
-                {"error": "Template not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-
-        header_pair = queryset.header_pair
-        new_header_pair = request.data.get("header_pair")
-
-        template_name = request.data.get("template_name")
-        header_txt = request.data.get("header_txt")
-        footer_txt = request.data.get("footer_txt")
-
-        if new_header_pair:
-            for key, value in new_header_pair.items():
-                header_pair[key] = value
-
-        update_data = {
-            "sheet": queryset.sheet.id,
-            "template_name": template_name if template_name else queryset.template_name,
-            "header_txt": header_txt if header_txt else queryset.header_txt,
-            "footer_txt": footer_txt if footer_txt else queryset.footer_txt,
-            "header_pair": header_pair,
-        }
-
-        serializer = TemplateSheetSerializer(queryset, data=update_data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-
-        return Response(serializer.data)
-
-
 class BasicSheetAuthView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, uuid, project_name):
+    def post(self, request, uuid):
         serializer = BasicAuthSerializer(
             data=request.data, context={"uuid": uuid, "user_id": request.user.id}
         )
@@ -382,7 +389,7 @@ class BasicSheetAuthView(APIView):
 class BearerTokenAuthView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, uuid, project_name):
+    def post(self, request, uuid):
         serializer = BearerTokenSerializer(
             data=request.data, context={"uuid": uuid, "user_id": request.user.id}
         )
@@ -393,7 +400,7 @@ class BearerTokenAuthView(APIView):
 class NoneAuthView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, uuid, project_name):
+    def post(self, request, uuid):
         serializer = NoneAuthSerializer(
             data=request.data, context={"uuid": uuid, "user_id": request.user.id}
         )

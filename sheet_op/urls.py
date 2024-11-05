@@ -6,8 +6,8 @@ urlpatterns = [
     path("sheet/templates", views.SheetTemplateView.as_view()),
     path("sheet/projects", views.SheetProjects.as_view()),
     re_path(
-        r"^sheet/template/setting/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<sheet_title>[^/]+)/$",
-        views.TemplateSettingView.as_view(),
+        r"^sheet/projects/(?P<uuid>[a-fA-F0-9\-]{36})",
+        views.SheetProjectDetail.as_view(),
     ),
     re_path(
         r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/(?P<sheet_title>[^/]+)/header/$",
@@ -22,19 +22,15 @@ urlpatterns = [
         views.SheetDetailView.as_view(),
     ),
     re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/$",
-        views.SheetTitleView.as_view(),
-    ),
-    re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/auth/basic/$",
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/basic/$",
         views.BasicSheetAuthView.as_view(),
     ),
     re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/auth/bearer-token/$",
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/bearer-token/$",
         views.BearerTokenAuthView.as_view(),
     ),
     re_path(
-        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/(?P<project_name>[^/]+)/auth/none/$",
+        r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/none/$",
         views.NoneAuthView.as_view(),
     ),
 ]

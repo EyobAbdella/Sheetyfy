@@ -1,8 +1,12 @@
+from functools import wraps
 from django.conf import settings
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from authentication.models import GoogleSheetToken
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Sheet
 
 
 def store_tokens(user, access_token, refresh_token):
@@ -172,3 +176,26 @@ def create_sheet(user, title):
     spreadsheet_title = result.get("properties", {}).get("title")
 
     return spreadsheet_id
+
+
+def method_enabled(view_func):
+    @wraps(view_func)
+    def wrapper(self, request, *args, **kwargs):
+        uuid = kwargs.get("uuid")
+        try:
+            sheet = Sheet.objects.get(id=uuid)
+        except Sheet.DoesNotExist:
+            return Response(
+                {"error": "Sheet not found."}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        method = request.method.upper()
+        enabled_methods = sheet.enabled_methods
+        if not enabled_methods.get(method, False):
+            return Response(
+                {"error": f"The {method} method is not enabled for this sheet."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return view_func(self, request, *args, **kwargs)
+
+    return wrapper

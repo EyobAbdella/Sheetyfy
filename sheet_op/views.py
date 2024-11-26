@@ -7,6 +7,7 @@ from .permissions import SheetAuthorizationPermission
 from .utils import (
     create_sheet,
     delete_sheet,
+    method_enabled,
     read_sheet,
     get_sheet_metadata,
     update_sheet,
@@ -28,6 +29,7 @@ import os
 class SheetView(APIView):
     permission_classes = [SheetAuthorizationPermission]
 
+    @method_enabled
     def get(self, request, uuid, project_name, sheet_title):
         try:
             queryset = Sheet.objects.get(id=uuid)
@@ -63,6 +65,7 @@ class SheetView(APIView):
 
         return Response(data)
 
+    @method_enabled
     def post(self, request, uuid, project_name, sheet_title):
         try:
             queryset = Sheet.objects.get(id=uuid)
@@ -112,6 +115,7 @@ class CreateSheetView(APIView):
             "project_name": meta_data[1],
             "sheet_id": sheet_id,
             "sheet_title": [{"title": title} for title in meta_data[0]],
+            "enabled_methods": "",
         }
         serializer = CreateSheetSerializer(
             data=data, context={"user": request.user, "sheet_id": sheet_id}
@@ -137,6 +141,7 @@ class CreateSheetView(APIView):
             "project_name": meta_data[1],
             "sheet_id": sheet_id,
             "sheet_title": [{"title": title} for title in meta_data[0]],
+            "enabled_methods": {"GET": True, "POST": True, "PUT": True, "DELETE": True},
         }
         create_serializer = CreateSheetSerializer(
             data=data, context={"user": request.user}
@@ -149,6 +154,7 @@ class CreateSheetView(APIView):
 class SheetDetailView(APIView):
     permission_classes = [SheetAuthorizationPermission]
 
+    @method_enabled
     def get(self, request, uuid, project_name, sheet_title, row_id):
         try:
             queryset = Sheet.objects.get(id=uuid)
@@ -185,6 +191,7 @@ class SheetDetailView(APIView):
 
         return Response(data)
 
+    @method_enabled
     def put(self, request, uuid, project_name, sheet_title, row_id):
         try:
             queryset = Sheet.objects.get(id=uuid)
@@ -211,6 +218,7 @@ class SheetDetailView(APIView):
         update_sheet(user, sheet_id, values, f"{sheet_title}!A{row_id}:Z{row_id}")
         return Response({"detail": "Data updated successfully."})
 
+    @method_enabled
     def delete(self, request, uuid, project_name, sheet_title, row_id):
         try:
             queryset = Sheet.objects.get(id=uuid)
@@ -262,6 +270,7 @@ class SheetProjectDetail(APIView):
             data["sheet_header"] = sheet_headers
             data["project_name"] = queryset.project_name
             data["sheet_titles"] = get_sheet_metadata(user, sheet_id)[0]
+            data["enabled_methods"] = queryset.enabled_methods
             return Response(data)
         else:
             serializer = CreateSheetSerializer(queryset, context={"user": request.user})
@@ -269,17 +278,26 @@ class SheetProjectDetail(APIView):
 
     def put(self, request, uuid):
         user = request.user
+        try:
+            queryset = Sheet.objects.get(id=uuid, user=user.id)
+        except Sheet.DoesNotExist:
+            return Response(
+                {"error": "Sheet not found."}, status=status.HTTP_404_NOT_FOUND
+            )
+        is_template = hasattr(queryset, "template")
+        if not is_template:
+            serializer = CreateSheetSerializer(
+                queryset, data=request.data, partial=True
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
-        queryset = TemplateSheet.objects.filter(
+        template_queryset = TemplateSheet.objects.filter(
             sheet__user=user.id, sheet__id=uuid
         ).first()
 
-        if queryset is None:
-            return Response(
-                {"error": "Template not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-
-        header_pair = queryset.header_pair
+        header_pair = template_queryset.header_pair
         new_header_pair = request.data.get("header_pair")
 
         title = request.data.get("title")
@@ -291,14 +309,18 @@ class SheetProjectDetail(APIView):
                 header_pair[key] = value
 
         update_data = {
-            "sheet": queryset.sheet.id,
-            "title": title if title else queryset.title,
-            "header_txt": header_txt if header_txt else queryset.header_txt,
-            "footer_txt": footer_txt if footer_txt else queryset.footer_txt,
+            "sheet": template_queryset.sheet.id,
+            "title": title if title else template_queryset.title,
+            "header_txt": header_txt if header_txt else template_queryset.header_txt,
+            "footer_txt": footer_txt if footer_txt else template_queryset.footer_txt,
             "header_pair": header_pair,
         }
+        project_name = request.data.get("project_name")
+        if project_name:
+            template_queryset.sheet.project_name = project_name
+            template_queryset.sheet.save()
 
-        serializer = TemplateSheetSerializer(queryset, data=update_data)
+        serializer = TemplateSheetSerializer(template_queryset, data=update_data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         serializer.data["id"] = serializer.data.pop("sheet")
@@ -356,6 +378,7 @@ class SheetTemplateView(APIView):
             "project_name": template_name,
             "sheet_id": sheet_id,
             "sheet_title": [{"title": "Sheet1"}],
+            "enabled_methods": {"GET": True, "POST": True, "PUT": True, "DELETE": True},
         }
         create_serializer = CreateSheetSerializer(data=data)
         create_serializer.is_valid(raise_exception=True)
@@ -453,3 +476,27 @@ class HeaderView(APIView):
             header[int(key) - 1] = value
         update_sheet(user, sheet_id, header, f"{sheet_title}!1:1")
         return Response({"detail": "Header updated successfully."})
+
+
+class UpdateMethodView(APIView):
+    def put(self, request, uuid):
+        try:
+            sheet = Sheet.objects.get(id=uuid, user=request.user)
+        except Sheet.DoesNotExist:
+            return Response(
+                {"error": "Sheet not found."}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        methods = request.data.get("enabled_methods")
+        if not isinstance(methods, dict):
+            return Response(
+                {"error": "Invalid format. 'enabled_methods' should be a dictionary."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        sheet.enabled_methods = methods
+        sheet.save()
+        return Response(
+            {"detail": "Method updated successfully."},
+            status=status.HTTP_200_OK,
+        )

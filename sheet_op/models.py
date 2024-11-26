@@ -22,6 +22,7 @@ class Sheet(models.Model):
     auth_type = models.CharField(
         max_length=10, choices=AUTH_TYPE_CHOICES, default=AUTH_TYPE_NONE
     )
+    enabled_methods = models.JSONField(default=dict)
 
     def save(self, *args, **kwargs):
         if self.project_name:

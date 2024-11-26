@@ -39,6 +39,7 @@ class CreateSheetSerializer(serializers.ModelSerializer):
             "sheet_id",
             "is_template",
             "sheet_titles",
+            "enabled_methods",
         ]
 
     def get_is_template(self, obj):
@@ -55,6 +56,13 @@ class CreateSheetSerializer(serializers.ModelSerializer):
         if not user or not sheet_id:
             return None
         return get_sheet_metadata(user, sheet_id)[0]
+
+    def update(self, instance, validated_data):
+        project_name = validated_data.get("project_name")
+        if project_name:
+            instance.project_name = project_name
+            instance.save()
+        return instance
 
 
 class BasicAuthSerializer(serializers.Serializer):

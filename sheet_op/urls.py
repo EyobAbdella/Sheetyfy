@@ -10,6 +10,10 @@ urlpatterns = [
         views.SheetProjectDetail.as_view(),
     ),
     re_path(
+        r"^sheet/projects/methods/(?P<uuid>[a-fA-F0-9\-]{36})",
+        views.UpdateMethodView.as_view(),
+    ),
+    re_path(
         r"^sheet/(?P<uuid>[a-fA-F0-9\-]{36})/auth/basic/$",
         views.BasicSheetAuthView.as_view(),
     ),

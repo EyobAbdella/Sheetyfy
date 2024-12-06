@@ -31,7 +31,7 @@ def get_credentials(user):
         scopes=["https://www.googleapis.com/auth/spreadsheets"],
     )
 
-    if not credentials.expired and credentials.refresh_token:
+    if credentials.expired and credentials.refresh_token:
         credentials.refresh(Request())
         store_tokens(user, credentials.token, token.get_refresh_token())
 

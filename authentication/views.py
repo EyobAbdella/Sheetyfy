@@ -10,7 +10,7 @@ from authentication.utils import store_tokens
 
 from .service import GoogleRawFlowService
 from .serializers import GoogleAPISerializer
-from .models import OAuthSession, User
+from .models import GoogleSheetToken, OAuthSession, User
 
 
 class PublicAPI(APIView):
@@ -73,7 +73,14 @@ class GoogleAPI(PublicAPI):
         token_serializer = TokenObtainPairSerializer()
         token = token_serializer.get_token(user)
 
-        store_tokens(user, google_tokens.access_token, google_tokens.refresh_token)
+        try:
+            token_entry = GoogleSheetToken.objects.get(user=user)
+            if not token_entry.encrypted_refresh_token:
+                store_tokens(
+                    user, google_tokens.access_token, google_tokens.refresh_token
+                )
+        except GoogleSheetToken.DoesNotExist:
+            store_tokens(user, google_tokens.access_token, google_tokens.refresh_token)
 
         response = Response(
             {
